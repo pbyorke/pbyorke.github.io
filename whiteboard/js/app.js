@@ -101,8 +101,9 @@ function dateField(label, value, onChange) {
   return el('label', { className: 'field' }, el('span', {}, label), input);
 }
 
-function openEntry(entry) {
-  const draft = {
+/** Opens the form for an entry, a new one (null), or a new copy of the given draft. */
+function openEntry(entry, copyOf) {
+  const draft = copyOf ? { ...copyOf, personIDs: [...copyOf.personIDs], cancelled: false } : {
     text: entry?.text ?? '',
     start: entry?.start ?? state.day,
     end: entry?.end ?? state.day,
@@ -150,7 +151,7 @@ function openEntry(entry) {
   };
 
   openPanel(el('form', { onsubmit: save, noValidate: true },
-    el('h2', {}, entry ? 'Edit entry' : 'New entry'),
+    el('h2', {}, copyOf ? 'Copy of entry' : entry ? 'Edit entry' : 'New entry'),
     text,
     entry ? check('Cancelled', draft.cancelled, on => { draft.cancelled = on; }) : null,
     when,
@@ -165,7 +166,8 @@ function openEntry(entry) {
     el('div', { className: 'actions' },
       entry ? button('Delete', async () => {
         if (await confirmAction('Are you sure?', null, 'Delete entry')) { store.remove(entry.id); closePanel(); }
-      }, { className: 'danger first' }) : null,
+      }, { className: 'danger' }) : null,
+      entry ? button('Duplicate', () => openEntry(null, draft), { className: 'first' }) : null,
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
 }
