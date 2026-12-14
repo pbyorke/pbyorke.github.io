@@ -25,6 +25,8 @@ button.link { background: none; padding: 0; color: var(--link); font-weight: inh
 section > .row { background: none; padding: 3px 0 3px 24px; }
 .time { flex: 0 0 6.5rem; font-variant-numeric: tabular-nums; }
 .text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* Text keeps its colour; only the line is red. */
+.row.cancelled > span { text-decoration: line-through red; }
 
 dialog { width: min(26rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px;
   border: 1px solid rgb(127 127 127 / .35); border-radius: 14px; background: Canvas; color: CanvasText; overflow: auto; }

@@ -94,3 +94,12 @@ test('month grid pads to the first weekday', () => {
   assert.equal(c.monthGrid('2026-12-14', 1).indexOf('2026-12-01'), 1);
   assert.equal(c.addMonths('2026-12-31', 2), '2027-02-01');
 });
+
+test('cancelled: stored only when true, a missing field means not, a non-boolean is malformed', () => {
+  assert.equal('cancelled' in c.encodeEntry(entry()), false);
+  assert.equal(c.encodeEntry(entry({ cancelled: true })).cancelled, true);
+  const stored = c.encodeEntry(entry({ cancelled: true }));
+  assert.equal(c.decodeEntry('a', stored).cancelled, true);
+  assert.equal(c.decodeEntry('a', c.encodeEntry(entry())).cancelled, undefined);
+  assert.equal(c.decodeEntry('a', { ...stored, cancelled: 'yes' }), null);
+});

@@ -119,6 +119,7 @@ export function encodeEntry(entry) {
   const { text, start, end, time, endTime, personIDs, createdAt } = entry;
   const fields = { text, start, end, time, personIDs, createdAt, expireAt: expireAt(entry) };
   if (endTime !== undefined) fields.endTime = endTime;
+  if (entry.cancelled) fields.cancelled = true;
   return fields;
 }
 
@@ -126,10 +127,12 @@ export function encodeEntry(entry) {
 export function decodeEntry(id, f) {
   const ok = typeof f.text === 'string' && isDayKey(f.start) && isDayKey(f.end) && isTime(f.time)
     && Array.isArray(f.personIDs) && f.personIDs.every(p => typeof p === 'string')
-    && f.createdAt instanceof Date && (f.endTime === undefined || isTime(f.endTime));
+    && f.createdAt instanceof Date && (f.endTime === undefined || isTime(f.endTime))
+    && (f.cancelled === undefined || typeof f.cancelled === 'boolean');
   if (!ok) return null;
-  const { text, start, end, time, endTime, personIDs, createdAt } = f;
-  return { id, text, start, end, time, ...(endTime === undefined ? {} : { endTime }), personIDs, createdAt };
+  const { text, start, end, time, endTime, personIDs, createdAt, cancelled } = f;
+  return { id, text, start, end, time, ...(endTime === undefined ? {} : { endTime }), personIDs, createdAt,
+    ...(cancelled ? { cancelled } : {}) };
 }
 
 export const decodePerson = (id, f) => (typeof f.name === 'string' ? { id, name: f.name } : null);

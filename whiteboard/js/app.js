@@ -39,8 +39,10 @@ function render() {
   $('board').replaceChildren(...core.boardGroups(state.day, live, state.people).map(group =>
     el('section', {},
       el('h2', {}, button(group.person?.name ?? 'Everyone', () => openUpcoming(group.person), { className: 'link' })),
-      ...group.entries.map(entry => button('', () => openEntry(entry), { className: 'row' }, ...rowContent(entry, entry.text))))));
+      ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, entry.text))))));
 }
+
+const rowClass = entry => (entry.cancelled ? 'row cancelled' : 'row');
 
 const rowContent = (entry, text) => [
   el('span', { className: 'time' }, core.timeDisplay(entry)),
@@ -108,6 +110,7 @@ function openEntry(entry) {
     time: entry?.time ?? 'allDay',
     endTime: entry?.endTime,
     personIDs: [...(entry?.personIDs ?? [])],
+    cancelled: !!entry?.cancelled,
   };
   const text = el('textarea', { rows: 2, value: draft.text, placeholder: "What's happening?", ariaLabel: "What's happening?" });
   text.oninput = () => { draft.text = text.value; };
@@ -138,6 +141,7 @@ function openEntry(entry) {
       ...(draft.time !== 'allDay' && draft.endTime !== undefined ? { endTime: draft.endTime } : {}),
       personIDs: draft.personIDs,
       createdAt: entry?.createdAt ?? new Date(),
+      ...(draft.cancelled ? { cancelled: true } : {}),
     };
     const problem = core.entryError(made);
     if (problem) { error.textContent = problem; error.scrollIntoView({ block: 'nearest' }); return; }
@@ -148,6 +152,7 @@ function openEntry(entry) {
   openPanel(el('form', { onsubmit: save, noValidate: true },
     el('h2', {}, entry ? 'Edit entry' : 'New entry'),
     text,
+    entry ? check('Cancelled', draft.cancelled, on => { draft.cancelled = on; }) : null,
     when,
     el('div', { className: 'group' },
       el('h3', {}, 'People'),
@@ -215,7 +220,7 @@ function openUpcoming(person, back) {
       const when = entry.end === entry.start ? dayText(entry.start) : `${dayText(entry.start)} – ${dayText(entry.end)}`;
       return button('', () => { show(day); closePanel(); }, { className: 'upcoming' },
         el('strong', {}, when),
-        el('span', { className: 'row' }, ...rowContent(entry, forEveryone ? `${entry.text} (everyone)` : entry.text)));
+        el('span', { className: rowClass(entry) }, ...rowContent(entry, forEveryone ? `${entry.text} (everyone)` : entry.text)));
     }));
   };
 
