@@ -19,6 +19,8 @@ h3 { margin: 0 0 6px; font-size: 1rem; }
 .arrow { background: none; font-size: 1.5rem; line-height: 1; }
 /* Touch screens swipe instead, like the phone app. */
 @media (hover: none) { .arrow { display: none; } }
+#version { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom));
+  margin: 0; font-size: .7rem; opacity: .6; pointer-events: none; }
 #status { text-align: center; margin: 8px 0; min-height: 1.4em; }
 section { margin-bottom: 18px; }
 button.link { background: none; padding: 0; color: var(--link); font-weight: inherit; text-align: left; }
