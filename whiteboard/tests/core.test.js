@@ -140,3 +140,19 @@ test('list items: pipes split, spaces trimmed, empties dropped', () => {
   assert.deepEqual(c.listItems('plain'), ['plain']);
   assert.deepEqual(c.listItems('  plain '), ['  plain ']);
 });
+
+test('new style: family entries show in every list, in one time order, with no Everyone group', () => {
+  const list = [entry({ id: 'late', time: '15:00', personIDs: ['d'] }), entry({ id: 'noon', time: '12:00' }),
+    entry({ id: 'early', time: '09:00', personIDs: ['d'] }), entry({ id: 'allday' })];
+  const groups = c.boardGroups('2026-12-14', list, people, 'new');
+  assert.deepEqual(groups.map(g => g.person?.name), ['aiden', 'Dad', 'Mom']);
+  assert.deepEqual(groups[1].entries.map(e => e.id), ['allday', 'early', 'noon', 'late']);
+  assert.deepEqual(groups[0].entries.map(e => e.id), ['allday', 'noon']);
+});
+
+test('new style: with no people Everyone still shows; removed-person entries stay hidden', () => {
+  const none = c.boardGroups('2026-12-14', [entry({ id: '1' })], [], 'new');
+  assert.deepEqual(none.map(g => [g.person, g.entries.length]), [[null, 1]]);
+  const gone = c.boardGroups('2026-12-14', [entry({ personIDs: ['gone'] })], people, 'new');
+  assert.ok(gone.every(g => g.entries.length === 0));
+});

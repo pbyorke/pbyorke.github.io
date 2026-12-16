@@ -79,13 +79,16 @@ export function sortedPeople(people) {
   return [...people].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-export function boardGroups(day, entries, people) {
+/**
+ * Untagged entries: style 'old' puts them in an "Everyone" group, 'new' in every person's list.
+ * With no people, "Everyone" is the only place they can show.
+ */
+export function boardGroups(day, entries, people, style = 'old') {
   const today = entries.filter(e => covers(e, day)).sort(comesBefore);
-  return [
-    { person: null, entries: today.filter(e => e.personIDs.length === 0) },
-    ...sortedPeople(people).map(person =>
-      ({ person, entries: today.filter(e => e.personIDs.includes(person.id)) })),
-  ];
+  const spread = style === 'new' && people.length > 0;
+  const perPerson = sortedPeople(people).map(person => ({ person,
+    entries: today.filter(e => e.personIDs.includes(person.id) || (spread && e.personIDs.length === 0)) }));
+  return spread ? perPerson : [{ person: null, entries: today.filter(e => e.personIDs.length === 0) }, ...perPerson];
 }
 
 /** The day an entry is deleted: seven days after its last day. */

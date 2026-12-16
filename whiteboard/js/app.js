@@ -12,7 +12,9 @@ function el(tag, props = {}, ...children) {
 const button = (label, onclick, props = {}, ...more) => el('button', { type: 'button', onclick, ...props }, label, ...more);
 
 const today = () => core.dayKey(new Date());
-const state = { day: today(), followsToday: true, entries: [], people: [], loaded: false };
+// This browser's choice of how family entries show; 'new' until switched.
+const savedStyle = () => { try { return localStorage.getItem('boardStyle') === 'old' ? 'old' : 'new'; } catch { return 'new'; } };
+const state = { style: savedStyle(), day: today(), followsToday: true, entries: [], people: [], loaded: false };
 let store;
 /** Redraws the open panel when live data changes, if that panel shows any. */
 let refreshPanel = null;
@@ -34,9 +36,10 @@ function refreshClock() {
 function render() {
   $('date').textContent = core.dayDate(state.day)
     .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('style').textContent = state.style === 'new' ? 'New' : 'Old';
   const now = today();
   const live = state.entries.filter(e => !core.isExpired(e, now));
-  $('board').replaceChildren(...core.boardGroups(state.day, live, state.people).map(group =>
+  $('board').replaceChildren(...core.boardGroups(state.day, live, state.people, state.style).map(group =>
     el('section', {},
       el('h2', {}, button(group.person?.name ?? 'Everyone', () => openUpcoming(group.person), { className: 'link' })),
       ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, shownText(entry)))))));
@@ -276,6 +279,11 @@ function openCalendar() {
 
 // ---- Wiring ----
 
+$('style').onclick = () => {
+  state.style = state.style === 'new' ? 'old' : 'new';
+  try { localStorage.setItem('boardStyle', state.style); } catch { /* private window: lasts until closed */ }
+  render();
+};
 $('date').onclick = openCalendar;
 $('today').onclick = () => show(today());
 $('previous').onclick = () => show(core.addDays(state.day, -1));
