@@ -27,7 +27,7 @@ section > .row { background: none; padding: 3px 0 3px 24px; }
 .text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* Text keeps its colour; only the line is red. */
 .row.cancelled > span { text-decoration: line-through red; }
-.row.finished > span { text-decoration: line-through green; }
+.row.finished > span { text-decoration: line-through #0a64ff 2.5px; }
 
 dialog { width: min(26rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px;
   border: 1px solid rgb(127 127 127 / .35); border-radius: 14px; background: Canvas; color: CanvasText; overflow: auto; }
