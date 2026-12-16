@@ -49,6 +49,14 @@ export function timeDisplay(entry) {
 
 export const covers = (entry, day) => entry.start <= day && day <= entry.end;
 
+/** The lines an entry's text shows as: "a|b" gives ["a", "b"]. Spaces around items are trimmed and empty
+ *  items dropped; text with no usable items comes back unchanged. */
+export function listItems(text) {
+  if (!text.includes('|')) return [text];
+  const items = text.split('|').map(s => s.trim()).filter(Boolean);
+  return items.length ? items : [text];
+}
+
 /** True once `now` reaches the cut-off on the entry's last day: its end time, else its start time,
  *  else (all day) the start of the next day. Past days are therefore always finished. */
 export function isFinished(entry, now) {

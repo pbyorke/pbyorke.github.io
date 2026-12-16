@@ -39,12 +39,15 @@ function render() {
   $('board').replaceChildren(...core.boardGroups(state.day, live, state.people).map(group =>
     el('section', {},
       el('h2', {}, button(group.person?.name ?? 'Everyone', () => openUpcoming(group.person), { className: 'link' })),
-      ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, entry.text))))));
+      ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, shownText(entry)))))));
 }
 
 // Cancelled keeps its red line even when it is also finished.
 const rowClass = entry => (entry.cancelled ? 'row cancelled'
   : core.isFinished(entry, new Date()) ? 'row finished' : 'row');
+
+/** "a|b" shows as two lines (.text keeps newlines). */
+const shownText = entry => core.listItems(entry.text).join('\n');
 
 const rowContent = (entry, text) => [
   el('span', { className: 'time' }, core.timeDisplay(entry)),
@@ -224,7 +227,7 @@ function openUpcoming(person, back) {
       const when = entry.end === entry.start ? dayText(entry.start) : `${dayText(entry.start)} – ${dayText(entry.end)}`;
       return button('', () => { show(day); closePanel(); }, { className: 'upcoming' },
         el('strong', {}, when),
-        el('span', { className: rowClass(entry) }, ...rowContent(entry, forEveryone ? `${entry.text} (everyone)` : entry.text)));
+        el('span', { className: rowClass(entry) }, ...rowContent(entry, forEveryone ? `${shownText(entry)} (everyone)` : shownText(entry))));
     }));
   };
 

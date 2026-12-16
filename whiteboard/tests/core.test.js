@@ -131,3 +131,12 @@ test('finished: a range is judged on its last day only', () => {
 test('finished: past days are finished', () => {
   assert.equal(c.isFinished(entry({ start: '2026-12-01', end: '2026-12-01' }), new Date(2026, 11, 15, 12, 0)), true);
 });
+
+test('list items: pipes split, spaces trimmed, empties dropped', () => {
+  assert.deepEqual(c.listItems('a|b'), ['a', 'b']);
+  assert.deepEqual(c.listItems('a | b'), ['a', 'b']);
+  assert.deepEqual(c.listItems('a||b|'), ['a', 'b']);
+  assert.deepEqual(c.listItems('|'), ['|']);
+  assert.deepEqual(c.listItems('plain'), ['plain']);
+  assert.deepEqual(c.listItems('  plain '), ['  plain ']);
+});
