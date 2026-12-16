@@ -49,6 +49,17 @@ export function timeDisplay(entry) {
 
 export const covers = (entry, day) => entry.start <= day && day <= entry.end;
 
+/** True once `now` reaches the cut-off on the entry's last day: its end time, else its start time,
+ *  else (all day) the start of the next day. Past days are therefore always finished. */
+export function isFinished(entry, now) {
+  const [y, m, d] = entry.end.split('-').map(Number);
+  const clock = isClock(entry.endTime) ? entry.endTime : entry.time;
+  const cutoff = clock === 'allDay'
+    ? new Date(y, m - 1, d + 1, 0, 0)
+    : new Date(y, m - 1, d, Number(clock.slice(0, 2)), Number(clock.slice(3)));
+  return now >= cutoff;
+}
+
 /** Order within a day: all-day, then by start time, then oldest first. */
 function comesBefore(a, b) {
   const key = e => (e.time === 'allDay' ? '' : e.time);

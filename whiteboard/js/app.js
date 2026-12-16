@@ -42,7 +42,9 @@ function render() {
       ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, entry.text))))));
 }
 
-const rowClass = entry => (entry.cancelled ? 'row cancelled' : 'row');
+// Cancelled keeps its red line even when it is also finished.
+const rowClass = entry => (entry.cancelled ? 'row cancelled'
+  : core.isFinished(entry, new Date()) ? 'row finished' : 'row');
 
 const rowContent = (entry, text) => [
   el('span', { className: 'time' }, core.timeDisplay(entry)),

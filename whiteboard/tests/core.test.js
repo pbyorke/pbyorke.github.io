@@ -103,3 +103,31 @@ test('cancelled: stored only when true, a missing field means not, a non-boolean
   assert.equal(c.decodeEntry('a', c.encodeEntry(entry())).cancelled, undefined);
   assert.equal(c.decodeEntry('a', { ...stored, cancelled: 'yes' }), null);
 });
+
+test('finished: all day ends with its last day', () => {
+  const e = entry({ start: '2026-12-15', end: '2026-12-15' });
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 23, 59)), false);
+  assert.equal(c.isFinished(e, new Date(2026, 11, 16, 0, 0)), true);
+});
+
+test('finished: timed with an end time finishes at the end', () => {
+  const e = entry({ start: '2026-12-15', end: '2026-12-15', time: '09:00', endTime: '10:30' });
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 10, 29)), false);
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 10, 30)), true);
+});
+
+test('finished: timed without an end time finishes at the start', () => {
+  const e = entry({ start: '2026-12-15', end: '2026-12-15', time: '16:00' });
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 15, 59)), false);
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 16, 0)), true);
+});
+
+test('finished: a range is judged on its last day only', () => {
+  const e = entry({ start: '2026-12-14', end: '2026-12-16' });
+  assert.equal(c.isFinished(e, new Date(2026, 11, 15, 12, 0)), false);
+  assert.equal(c.isFinished(e, new Date(2026, 11, 17, 0, 0)), true);
+});
+
+test('finished: past days are finished', () => {
+  assert.equal(c.isFinished(entry({ start: '2026-12-01', end: '2026-12-01' }), new Date(2026, 11, 15, 12, 0)), true);
+});
