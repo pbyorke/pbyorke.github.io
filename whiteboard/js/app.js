@@ -153,6 +153,8 @@ function openEntry(entry, copyOf) {
     if (problem) { error.textContent = problem; error.scrollIntoView({ block: 'nearest' }); return; }
     store.save(made);
     closePanel();
+    // If it is not on the day being viewed, show its first day so you see it landed.
+    if (!core.covers(made, state.day)) show(made.start);
   };
 
   openPanel(el('form', { onsubmit: save, noValidate: true },
