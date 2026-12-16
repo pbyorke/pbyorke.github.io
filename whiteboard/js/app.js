@@ -12,9 +12,7 @@ function el(tag, props = {}, ...children) {
 const button = (label, onclick, props = {}, ...more) => el('button', { type: 'button', onclick, ...props }, label, ...more);
 
 const today = () => core.dayKey(new Date());
-// This browser's choice of how family entries show; 'new' until switched.
-const savedStyle = () => { try { return localStorage.getItem('boardStyle') === 'old' ? 'old' : 'new'; } catch { return 'new'; } };
-const state = { style: savedStyle(), day: today(), followsToday: true, entries: [], people: [], loaded: false };
+const state = { day: today(), followsToday: true, entries: [], people: [], loaded: false };
 let store;
 /** Redraws the open panel when live data changes, if that panel shows any. */
 let refreshPanel = null;
@@ -36,10 +34,9 @@ function refreshClock() {
 function render() {
   $('date').textContent = core.dayDate(state.day)
     .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('style').textContent = state.style === 'new' ? 'New' : 'Old';
   const now = today();
   const live = state.entries.filter(e => !core.isExpired(e, now));
-  $('board').replaceChildren(...core.boardGroups(state.day, live, state.people, state.style).map(group =>
+  $('board').replaceChildren(...core.boardGroups(state.day, live, state.people).map(group =>
     el('section', {},
       el('h2', {}, button(group.person?.name ?? 'Everyone', () => openUpcoming(group.person), { className: 'link' })),
       ...group.entries.map(entry => button('', () => openEntry(entry), { className: rowClass(entry) }, ...rowContent(entry, shownText(entry)))))));
@@ -228,11 +225,10 @@ function openUpcoming(person, back) {
     const items = core.upcomingItems(person?.id ?? null, today(), state.entries);
     if (!items.length) { list.replaceChildren(el('p', {}, 'Nothing coming up.')); return; }
     list.replaceChildren(...items.map(({ entry, day }) => {
-      const forEveryone = person && entry.personIDs.length === 0;
       const when = entry.end === entry.start ? dayText(entry.start) : `${dayText(entry.start)} – ${dayText(entry.end)}`;
       return button('', () => { show(day); closePanel(); }, { className: 'upcoming' },
         el('strong', {}, when),
-        el('span', { className: rowClass(entry) }, ...rowContent(entry, forEveryone ? `${shownText(entry)} (everyone)` : shownText(entry))));
+        el('span', { className: rowClass(entry) }, ...rowContent(entry, shownText(entry))));
     }));
   };
 
@@ -279,11 +275,6 @@ function openCalendar() {
 
 // ---- Wiring ----
 
-$('style').onclick = () => {
-  state.style = state.style === 'new' ? 'old' : 'new';
-  try { localStorage.setItem('boardStyle', state.style); } catch { /* private window: lasts until closed */ }
-  render();
-};
 $('date').onclick = openCalendar;
 $('today').onclick = () => show(today());
 $('previous').onclick = () => show(core.addDays(state.day, -1));
