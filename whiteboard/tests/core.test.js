@@ -14,10 +14,13 @@ test('day keys', () => {
   assert.equal(c.isDayKey('2026-2-09'), false);
 });
 
-test('groups: people A-Z, all headings kept, no Everyone group', () => {
-  const groups = c.boardGroups('2026-12-14', [entry({ personIDs: ['m', 'd'] })], people);
-  assert.deepEqual(groups.map(g => g.person?.name), ['aiden', 'Dad', 'Mom']);
-  assert.deepEqual(groups.map(g => g.entries.length), [0, 1, 1]);
+test('groups: people A-Z, all headings kept, Everyone only when it has entries', () => {
+  const tagged = c.boardGroups('2026-12-14', [entry({ personIDs: ['m', 'd'] })], people);
+  assert.deepEqual(tagged.map(g => g.person?.name), ['aiden', 'Dad', 'Mom']);
+  assert.deepEqual(tagged.map(g => g.entries.length), [0, 1, 1]);
+  const withFamily = c.boardGroups('2026-12-14', [entry({ id: 'x' })], people);
+  assert.deepEqual(withFamily.map(g => g.person?.name), [undefined, 'aiden', 'Dad', 'Mom']);
+  assert.deepEqual(withFamily.map(g => g.entries.length), [1, 0, 0, 0]);
 });
 
 test('order: all day, then start time, then oldest', () => {
@@ -141,13 +144,17 @@ test('list items: pipes split, spaces trimmed, empties dropped', () => {
   assert.deepEqual(c.listItems('  plain '), ['  plain ']);
 });
 
-test('family entries show in every list, in one time order, with no Everyone group', () => {
-  const list = [entry({ id: 'late', time: '15:00', personIDs: ['d'] }), entry({ id: 'noon', time: '12:00' }),
-    entry({ id: 'early', time: '09:00', personIDs: ['d'] }), entry({ id: 'allday' })];
+test('Everyone uses one time order and is not repeated under people', () => {
+  const list = [entry({ id: 'late', time: '15:00' }), entry({ id: 'noon', time: '12:00' }),
+    entry({ id: 'early', time: '09:00' }), entry({ id: 'allday' }), entry({ id: 'mine', personIDs: ['d'] })];
   const groups = c.boardGroups('2026-12-14', list, people);
-  assert.deepEqual(groups.map(g => g.person?.name), ['aiden', 'Dad', 'Mom']);
-  assert.deepEqual(groups[1].entries.map(e => e.id), ['allday', 'early', 'noon', 'late']);
-  assert.deepEqual(groups[0].entries.map(e => e.id), ['allday', 'noon']);
+  assert.equal(groups[0].person, null);
+  assert.deepEqual(groups[0].entries.map(e => e.id), ['allday', 'early', 'noon', 'late']);
+  assert.deepEqual(groups.find(g => g.person?.name === 'Dad').entries.map(e => e.id), ['mine']);
+});
+
+test('with no people Everyone shows even when empty', () => {
+  assert.deepEqual(c.boardGroups('2026-12-14', [], []).map(g => [g.person, g.entries.length]), [[null, 0]]);
 });
 
 test('with no people Everyone still shows; removed-person entries stay hidden', () => {

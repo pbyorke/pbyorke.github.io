@@ -79,12 +79,15 @@ export function sortedPeople(people) {
   return [...people].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-/** Untagged entries show in every person's list; with no people, one "Everyone" group holds them. */
+/** Untagged entries show only in the "Everyone" group, first. It is left out on a day when it
+ *  is empty, unless there are no people (then it is the only place entries can show). */
 export function boardGroups(day, entries, people) {
   const today = entries.filter(e => covers(e, day)).sort(comesBefore);
-  if (!people.length) return [{ person: null, entries: today.filter(e => e.personIDs.length === 0) }];
-  return sortedPeople(people).map(person =>
-    ({ person, entries: today.filter(e => e.personIDs.length === 0 || e.personIDs.includes(person.id)) }));
+  const everyone = { person: null, entries: today.filter(e => e.personIDs.length === 0) };
+  if (!people.length) return [everyone];
+  const perPerson = sortedPeople(people).map(person =>
+    ({ person, entries: today.filter(e => e.personIDs.includes(person.id)) }));
+  return everyone.entries.length ? [everyone, ...perPerson] : perPerson;
 }
 
 /** The day an entry is deleted: seven days after its last day. */

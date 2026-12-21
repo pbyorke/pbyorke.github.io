@@ -228,7 +228,8 @@ function openUpcoming(person, back) {
       const when = entry.end === entry.start ? dayText(entry.start) : `${dayText(entry.start)} – ${dayText(entry.end)}`;
       return button('', () => { show(day); closePanel(); }, { className: 'upcoming' },
         el('strong', {}, when),
-        el('span', { className: rowClass(entry) }, ...rowContent(entry, shownText(entry))));
+        el('span', { className: rowClass(entry) }, ...rowContent(entry,
+          person && entry.personIDs.length === 0 ? `${shownText(entry)} (everyone)` : shownText(entry))));
     }));
   };
 
