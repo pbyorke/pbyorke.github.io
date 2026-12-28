@@ -176,3 +176,8 @@ test('message of the day: trimmed, 200 at most, written only when the box change
   assert.equal(c.decodeMOTD({ text: 5 }), '');
   assert.equal(c.decodeMOTD(undefined), '');
 });
+
+test('message of the day shows six lines at most, losing nothing', () => {
+  assert.deepEqual(c.motdLines('a|b'), ['a', 'b']);
+  assert.deepEqual(c.motdLines('a|b|c|d|e|f|g|h'), ['a', 'b', 'c', 'd', 'e', 'f, g, h']);
+});

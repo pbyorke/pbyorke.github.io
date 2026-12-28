@@ -34,7 +34,7 @@ function refreshClock() {
 function render() {
   $('date').textContent = core.dayDate(state.day)
     .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('motd').textContent = core.listItems(state.motd).join('\n');
+  $('motd').textContent = core.motdLines(state.motd).join('\n');
   $('motd').hidden = !state.motd;
   const now = today();
   const live = state.entries.filter(e => !core.isExpired(e, now));
@@ -109,7 +109,7 @@ function dateField(label, value, onChange) {
 }
 
 /** Opens the form for an entry, a new one (null), or a new copy of the given draft. */
-function openEntry(entry, copyOf, typedMOTD) {
+function openEntry(entry, copyOf, carried) {
   const draft = copyOf ? { ...copyOf, personIDs: [...copyOf.personIDs], cancelled: false } : {
     text: entry?.text ?? '',
     start: entry?.start ?? state.day,
@@ -123,8 +123,8 @@ function openEntry(entry, copyOf, typedMOTD) {
   const text = el('textarea', { rows: 2, value: draft.text, placeholder: "What's happening?", ariaLabel: "What's happening?" });
   text.oninput = () => { draft.text = text.value; };
   const when = el('div', { className: 'group' });
-  const openedMOTD = state.motd;
-  const motd = motdBox(typedMOTD ?? openedMOTD);
+  const openedMOTD = carried?.opened ?? state.motd;
+  const motd = motdBox(carried?.typed ?? openedMOTD);
   const error = el('p', { className: 'error', role: 'alert' });
 
   // Only the date and time rows change shape, so only they are redrawn.
@@ -184,7 +184,7 @@ function openEntry(entry, copyOf, typedMOTD) {
       entry ? button('Delete', async () => {
         if (await confirmAction('Are you sure?', null, 'Delete entry')) { store.remove(entry.id); closePanel(); }
       }, { className: 'danger' }) : null,
-      entry ? button('Duplicate', () => openEntry(null, draft, motd.value), { className: 'first' }) : null,
+      entry ? button('Duplicate', () => openEntry(null, draft, { typed: motd.value, opened: openedMOTD }), { className: 'first' }) : null,
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
 }
@@ -196,19 +196,21 @@ const motdBox = value =>
 function openMOTD() {
   const box = motdBox(state.motd);
   const error = el('p', { className: 'error', role: 'alert' });
-  const save = text => {
-    const result = core.checkMOTD(text);
-    if (result.error) { error.textContent = result.error; return; }
-    store.setMOTD(result.text);
+  const openedWith = box.value;
+  const save = () => {
+    // Untouched writes nothing, so it can't overwrite a newer message.
+    const result = core.changedMOTD(box.value, openedWith);
+    if (result?.error) { error.textContent = result.error; return; }
+    if (result) store.setMOTD(result.text);
     closePanel();
   };
-  openPanel(el('form', { onsubmit: event => { event.preventDefault(); save(box.value); } },
+  openPanel(el('form', { onsubmit: event => { event.preventDefault(); save(); } },
     el('h2', {}, 'Message of the day'),
     box,
     el('p', { className: 'hint' }, 'Use | for a new line.'),
     error,
     el('div', { className: 'actions' },
-      button('Clear', () => save(''), { className: 'danger first' }),
+      button('Clear', () => { store.setMOTD(''); closePanel(); }, { className: 'danger first' }),
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
 }

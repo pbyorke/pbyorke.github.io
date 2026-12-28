@@ -147,6 +147,12 @@ export const changedMOTD = (text, openedWith) => (text === openedWith ? null : c
 
 export const decodeMOTD = data => (typeof data?.text === 'string' ? data.text : '');
 
+/** At most six lines, so the message can't crowd out the board; extra items share the last. */
+export function motdLines(text) {
+  const items = listItems(text);
+  return items.length > 6 ? [...items.slice(0, 5), items.slice(5).join(', ')] : items;
+}
+
 /** Stored fields of an entry. endTime is left out when absent, so a whole write also clears it. */
 export function encodeEntry(entry) {
   const { text, start, end, time, endTime, personIDs, createdAt } = entry;
