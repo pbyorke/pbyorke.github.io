@@ -204,3 +204,10 @@ test('the oldest pickable message day is still kept', () => {
   assert.equal(c.earliestMessageDay('2026-12-11'), '2026-11-10');
   assert.deepEqual(c.expiredMessageDays(['2026-11-10'], '2026-12-11'), []);
 });
+
+test('an emptied box shows the message it has not shown yet', () => {
+  assert.equal(c.revealedText('', 'Trash day', true), 'Trash day');
+  assert.equal(c.revealedText('', 'Trash day', false), null);
+  assert.equal(c.revealedText('Note', 'Trash day', true), null);
+  assert.equal(c.revealedText('', '', true), null);
+});

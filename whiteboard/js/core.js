@@ -160,6 +160,9 @@ export function moveBox(text, opened, stored) {
   return { text: next, opened: stored, unseen: next !== stored };
 }
 
+/** An emptied box hiding a message the user never saw shows it (this returns it), else null. */
+export const revealedText = (text, opened, unseen) => (unseen && opened && !text.trim() ? opened : null);
+
 export const changedBox = (text, opened, unseen) => (unseen && !text.trim() ? null : changedMOTD(text, opened));
 
 /** The oldest day whose message is still kept. */

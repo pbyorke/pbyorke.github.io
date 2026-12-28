@@ -199,7 +199,7 @@ function openSettings() {
   const staying = motdBox(openedStaying, 'Message that stays');
   const date = el('input', { type: 'date', value: day, min: earliest, required: true });
   date.onchange = () => {
-    // Blank, half-typed and too-old dates are ignored.
+    // Blank, half-typed and too-old dates are not taken up; Save refuses while one is showing.
     if (!core.isDayKey(date.value) || date.value < earliest) return;
     day = date.value;
     const moved = core.moveBox(note.value, openedNote, dayMOTD(day));
@@ -207,10 +207,19 @@ function openSettings() {
     openedNote = moved.opened;
     unseen = moved.unseen;
   };
-  date.onblur = () => { date.value = day; };
+  /** Shows a message the emptied box was hiding, so emptying it is not silently ignored. */
+  const reveal = () => {
+    const kept = core.revealedText(note.value, openedNote, unseen);
+    if (kept === null) return false;
+    note.value = kept;
+    unseen = false;
+    return true;
+  };
   const error = el('p', { className: 'error', role: 'alert' });
   const save = event => {
     event.preventDefault();
+    if (date.value !== day) { error.textContent = 'Pick a valid date.'; return; }
+    if (reveal()) { error.textContent = 'That date already has a message. It is in the box now.'; return; }
     const newNote = core.changedBox(note.value, openedNote, unseen);
     const newStaying = core.changedMOTD(staying.value, openedStaying);
     const problem = newNote?.error ?? newStaying?.error;
@@ -223,11 +232,11 @@ function openSettings() {
   };
   const section = (heading, className, ...content) => el('div', { className: 'group' },
     el('h3', { className }, heading), ...content);
-  const clear = box => button('Clear', () => { box.value = ''; }, { className: 'danger' });
+  const clear = (box, then) => button('Clear', () => { box.value = ''; then?.(); }, { className: 'danger' });
   const form = el('form', { onsubmit: save, noValidate: true },
     el('h2', {}, 'Settings'),
     section('One day', 'daymessage',
-      el('label', { className: 'field' }, el('span', {}, 'Date'), date), note, clear(note)),
+      el('label', { className: 'field' }, el('span', {}, 'Date'), date), note, clear(note, reveal)),
     section('Stays until cleared', 'staying', staying, clear(staying)),
     el('p', { className: 'hint' }, 'Use | for a new line.'),
     button('People', () => openPeople(() => openPanel(form))),
