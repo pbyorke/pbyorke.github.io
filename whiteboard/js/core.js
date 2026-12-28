@@ -162,6 +162,9 @@ export function moveBox(text, opened, stored) {
 
 export const changedBox = (text, opened, unseen) => (unseen && !text.trim() ? null : changedMOTD(text, opened));
 
+/** The oldest day whose message is still kept. */
+export const earliestMessageDay = today => addDays(today, -31);
+
 /** Days whose message is as old as an expired entry. */
 export const expiredMessageDays = (days, today) => days.filter(day => today >= addDays(day, 32));
 

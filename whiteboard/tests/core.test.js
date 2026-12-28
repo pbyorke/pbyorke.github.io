@@ -199,3 +199,8 @@ test('an emptied box never deletes a message that was not seen', () => {
   assert.deepEqual(c.changedBox('', 'Trash day', false), { text: '' });
   assert.deepEqual(c.changedBox('Note', 'Trash day', true), { text: 'Note' });
 });
+
+test('the oldest pickable message day is still kept', () => {
+  assert.equal(c.earliestMessageDay('2026-12-11'), '2026-11-10');
+  assert.deepEqual(c.expiredMessageDays(['2026-11-10'], '2026-12-11'), []);
+});
