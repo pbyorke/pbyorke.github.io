@@ -1,5 +1,5 @@
-:root { color-scheme: light dark; --link: #0a66d8; --danger: #c62828; --soft: rgb(127 127 127 / .16); }
-@media (prefers-color-scheme: dark) { :root { --link: #4da3ff; --danger: #ff6b60; } }
+:root { color-scheme: light dark; --link: #0a66d8; --day: #cc0000; --staying: #cc7800; --danger: #c62828; --soft: rgb(127 127 127 / .16); }
+@media (prefers-color-scheme: dark) { :root { --link: #4da3ff; --day: #ff5c5c; --staying: #ffb840; --danger: #ff6b60; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: Canvas; color: CanvasText; -webkit-text-size-adjust: 100%; }
@@ -11,9 +11,11 @@ input, select, textarea { border: 1px solid rgb(127 127 127 / .4); border-radius
 h1 { margin: 24px 0 12px; text-align: center; font-size: 2rem; }
 h2 { margin: 0 0 6px; font-size: 1.2rem; }
 h3 { margin: 0 0 6px; font-size: 1rem; }
-#motd { display: block; width: 100%; margin: 0 0 12px; background: none; font-size: 1.15rem; text-align: center;
-  white-space: pre-wrap; overflow-wrap: anywhere; }
-#motd[hidden] { display: none; }
+button.message { display: block; width: 100%; margin: 0 0 12px; background: none; font-size: 1.15rem;
+  font-weight: 600; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
+button.message[hidden] { display: none; }
+.daymessage, button.daymessage { color: var(--day); }
+.staying, button.staying { color: var(--staying); }
 .controls { display: flex; justify-content: flex-end; gap: 8px; }
 .controls button { background: none; padding: 6px; }
 .controls svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

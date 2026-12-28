@@ -153,6 +153,12 @@ export function motdLines(text) {
   return items.length > 6 ? [...items.slice(0, 5), items.slice(5).join(', ')] : items;
 }
 
+/** A form's message box now belongs to a day holding `stored`: untouched it shows that, typed text stays. */
+export const moveBox = (text, opened, stored) => ({ text: text === opened ? stored : text, opened: stored });
+
+/** Days whose message is as old as an expired entry. */
+export const expiredMessageDays = (days, today) => days.filter(day => today >= addDays(day, 32));
+
 /** Stored fields of an entry. endTime is left out when absent, so a whole write also clears it. */
 export function encodeEntry(entry) {
   const { text, start, end, time, endTime, personIDs, createdAt } = entry;

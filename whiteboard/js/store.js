@@ -5,7 +5,7 @@ import {
   collection, doc, setDoc, deleteDoc, getDocs, writeBatch, onSnapshot, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
-import { decodeEntry, decodeMOTD, decodePerson, encodeEntry, isExpired } from './core.js';
+import { decodeEntry, decodeMOTD, decodePerson, encodeEntry, expiredMessageDays, isDayKey, isExpired } from './core.js';
 
 export const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
@@ -20,6 +20,7 @@ export function openStore() {
   const entries = collection(db, 'entries');
   const people = collection(db, 'people');
   const motd = doc(db, 'meta', 'motd');
+  const messages = collection(db, 'messages');
   const plain = data => Object.fromEntries(Object.entries(data)
     .map(([k, v]) => [k, v instanceof Timestamp ? v.toDate() : v]));
   const decodeAll = (snapshot, decode) =>
@@ -32,6 +33,11 @@ export function openStore() {
     watchPeople: handle => onSnapshot(people, s => handle(decodeAll(s, decodePerson)), log('people')),
     watchMOTD: handle => onSnapshot(motd, s => handle(decodeMOTD(s.data())), log('message')),
     setMOTD: text => { setDoc(motd, { text }).catch(log('save message')); },
+    watchDayMOTDs: handle => onSnapshot(messages,
+      s => handle(Object.fromEntries(s.docs.map(d => [d.id, decodeMOTD(d.data())]))), log('day messages')),
+    setDayMOTD: (day, text) => {
+      (text ? setDoc(doc(messages, day), { text }) : deleteDoc(doc(messages, day))).catch(log('save day message'));
+    },
     save: entry => { setDoc(doc(entries, entry.id), encodeEntry(entry)).catch(log('save')); },
     remove: id => { deleteDoc(doc(entries, id)).catch(log('delete')); },
     addPerson: name => { setDoc(doc(people, crypto.randomUUID().toUpperCase()), { name }).catch(log('add person')); },
@@ -49,6 +55,8 @@ export function openStore() {
         for (const e of expired.slice(i, i + 400)) batch.delete(doc(entries, e.id));
         batch.commit().catch(log('delete expired'));
       }
+      const days = (await getDocs(messages)).docs.map(d => d.id).filter(isDayKey);
+      for (const day of expiredMessageDays(days, today)) deleteDoc(doc(messages, day)).catch(log('delete old message'));
     },
   };
 }

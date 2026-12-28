@@ -181,3 +181,13 @@ test('message of the day shows six lines at most, losing nothing', () => {
   assert.deepEqual(c.motdLines('a|b'), ['a', 'b']);
   assert.deepEqual(c.motdLines('a|b|c|d|e|f|g|h'), ['a', 'b', 'c', 'd', 'e', 'f, g, h']);
 });
+
+test('a message box follows its date unless typed in', () => {
+  assert.equal(c.changedMOTD('Monday', 'Monday'), null);
+  assert.deepEqual(c.moveBox('Monday', 'Monday', 'Tuesday'), { text: 'Tuesday', opened: 'Tuesday' });
+  assert.deepEqual(c.moveBox('Typed', 'Monday', 'Tuesday'), { text: 'Typed', opened: 'Tuesday' });
+});
+
+test('day messages are kept 31 days', () => {
+  assert.deepEqual(c.expiredMessageDays(['2026-11-09', '2026-11-10', '2026-12-20'], '2026-12-11'), ['2026-11-09']);
+});
