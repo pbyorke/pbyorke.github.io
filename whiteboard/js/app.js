@@ -12,7 +12,7 @@ function el(tag, props = {}, ...children) {
 const button = (label, onclick, props = {}, ...more) => el('button', { type: 'button', onclick, ...props }, label, ...more);
 
 const today = () => core.dayKey(new Date());
-const state = { day: today(), followsToday: true, entries: [], people: [], loaded: false };
+const state = { day: today(), followsToday: true, entries: [], people: [], motd: '', loaded: false };
 let store;
 /** Redraws the open panel when live data changes, if that panel shows any. */
 let refreshPanel = null;
@@ -34,6 +34,8 @@ function refreshClock() {
 function render() {
   $('date').textContent = core.dayDate(state.day)
     .toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('motd').textContent = core.listItems(state.motd).join('\n');
+  $('motd').hidden = !state.motd;
   const now = today();
   const live = state.entries.filter(e => !core.isExpired(e, now));
   $('board').replaceChildren(...core.boardGroups(state.day, live, state.people).map(group =>
@@ -107,7 +109,7 @@ function dateField(label, value, onChange) {
 }
 
 /** Opens the form for an entry, a new one (null), or a new copy of the given draft. */
-function openEntry(entry, copyOf) {
+function openEntry(entry, copyOf, typedMOTD) {
   const draft = copyOf ? { ...copyOf, personIDs: [...copyOf.personIDs], cancelled: false } : {
     text: entry?.text ?? '',
     start: entry?.start ?? state.day,
@@ -121,6 +123,8 @@ function openEntry(entry, copyOf) {
   const text = el('textarea', { rows: 2, value: draft.text, placeholder: "What's happening?", ariaLabel: "What's happening?" });
   text.oninput = () => { draft.text = text.value; };
   const when = el('div', { className: 'group' });
+  const openedMOTD = state.motd;
+  const motd = motdBox(typedMOTD ?? openedMOTD);
   const error = el('p', { className: 'error', role: 'alert' });
 
   // Only the date and time rows change shape, so only they are redrawn.
@@ -149,9 +153,11 @@ function openEntry(entry, copyOf) {
       createdAt: entry?.createdAt ?? new Date(),
       ...(draft.cancelled ? { cancelled: true } : {}),
     };
-    const problem = core.entryError(made);
+    const message = core.changedMOTD(motd.value, openedMOTD);
+    const problem = core.entryError(made) ?? message?.error;
     if (problem) { error.textContent = problem; error.scrollIntoView({ block: 'nearest' }); return; }
     store.save(made);
+    if (message) store.setMOTD(message.text);
     closePanel();
     // If it is not on the day being viewed, show its first day so you see it landed.
     if (!core.covers(made, state.day)) show(made.start);
@@ -169,12 +175,40 @@ function openEntry(entry, copyOf) {
         if (on) draft.personIDs.push(person.id);
       })),
       el('p', { className: 'hint' }, 'No one checked means everyone.')),
+    el('div', { className: 'group' },
+      el('h3', {}, 'Message of the day'),
+      motd,
+      el('p', { className: 'hint' }, 'Shown at the top until cleared. Use | for a new line.')),
     error,
     el('div', { className: 'actions' },
       entry ? button('Delete', async () => {
         if (await confirmAction('Are you sure?', null, 'Delete entry')) { store.remove(entry.id); closePanel(); }
       }, { className: 'danger' }) : null,
-      entry ? button('Duplicate', () => openEntry(null, draft), { className: 'first' }) : null,
+      entry ? button('Duplicate', () => openEntry(null, draft, motd.value), { className: 'first' }) : null,
+      button('Cancel', closePanel),
+      el('button', { type: 'submit', className: 'primary' }, 'Save'))));
+}
+
+const motdBox = value =>
+  el('textarea', { rows: 2, value, placeholder: 'Message of the day', ariaLabel: 'Message of the day' });
+
+/** Changes or clears the message without needing an entry. */
+function openMOTD() {
+  const box = motdBox(state.motd);
+  const error = el('p', { className: 'error', role: 'alert' });
+  const save = text => {
+    const result = core.checkMOTD(text);
+    if (result.error) { error.textContent = result.error; return; }
+    store.setMOTD(result.text);
+    closePanel();
+  };
+  openPanel(el('form', { onsubmit: event => { event.preventDefault(); save(box.value); } },
+    el('h2', {}, 'Message of the day'),
+    box,
+    el('p', { className: 'hint' }, 'Use | for a new line.'),
+    error,
+    el('div', { className: 'actions' },
+      button('Clear', () => save(''), { className: 'danger first' }),
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
 }
@@ -282,6 +316,7 @@ $('previous').onclick = () => show(core.addDays(state.day, -1));
 $('next').onclick = () => show(core.addDays(state.day, 1));
 $('add').onclick = () => openEntry(null);
 $('people').onclick = openPeople;
+$('motd').onclick = openMOTD;
 // The close event arrives late, so the panel may already be open again.
 $('panel').addEventListener('close', () => {
   if ($('panel').open) return;
@@ -323,6 +358,7 @@ try {
     state.entries = entries; state.loaded = true; $('status').textContent = '';
     render(); refreshPanel?.();
   });
+  store.watchMOTD(motd => { state.motd = motd; render(); });
   store.watchPeople(people => { state.people = people; render(); refreshPanel?.(); });
   cleanUp();
   setInterval(refreshClock, 30_000);

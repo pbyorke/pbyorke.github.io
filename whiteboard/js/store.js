@@ -5,7 +5,7 @@ import {
   collection, doc, setDoc, deleteDoc, getDocs, writeBatch, onSnapshot, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 import { firebaseConfig } from './config.js';
-import { decodeEntry, decodePerson, encodeEntry, isExpired } from './core.js';
+import { decodeEntry, decodeMOTD, decodePerson, encodeEntry, isExpired } from './core.js';
 
 export const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
@@ -19,6 +19,7 @@ export function openStore() {
 
   const entries = collection(db, 'entries');
   const people = collection(db, 'people');
+  const motd = doc(db, 'meta', 'motd');
   const plain = data => Object.fromEntries(Object.entries(data)
     .map(([k, v]) => [k, v instanceof Timestamp ? v.toDate() : v]));
   const decodeAll = (snapshot, decode) =>
@@ -29,6 +30,8 @@ export function openStore() {
   return {
     watchEntries: handle => onSnapshot(entries, s => handle(decodeAll(s, decodeEntry)), log('entries')),
     watchPeople: handle => onSnapshot(people, s => handle(decodeAll(s, decodePerson)), log('people')),
+    watchMOTD: handle => onSnapshot(motd, s => handle(decodeMOTD(s.data())), log('message')),
+    setMOTD: text => { setDoc(motd, { text }).catch(log('save message')); },
     save: entry => { setDoc(doc(entries, entry.id), encodeEntry(entry)).catch(log('save')); },
     remove: id => { deleteDoc(doc(entries, id)).catch(log('delete')); },
     addPerson: name => { setDoc(doc(people, crypto.randomUUID().toUpperCase()), { name }).catch(log('add person')); },

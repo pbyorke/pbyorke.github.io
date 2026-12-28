@@ -135,6 +135,18 @@ export function checkName(name, people) {
   return { name: trimmed };
 }
 
+/** The message of the day, trimmed; empty means no message. */
+export function checkMOTD(text) {
+  const trimmed = text.trim();
+  if (trimmed.length > 200) return { error: 'Keep the message of the day to 200 characters or fewer.' };
+  return { text: trimmed };
+}
+
+/** What a form should store: null if its box was not touched, so it can't overwrite a newer message. */
+export const changedMOTD = (text, openedWith) => (text === openedWith ? null : checkMOTD(text));
+
+export const decodeMOTD = data => (typeof data?.text === 'string' ? data.text : '');
+
 /** Stored fields of an entry. endTime is left out when absent, so a whole write also clears it. */
 export function encodeEntry(entry) {
   const { text, start, end, time, endTime, personIDs, createdAt } = entry;

@@ -163,3 +163,16 @@ test('with no people Everyone still shows; removed-person entries stay hidden', 
   const gone = c.boardGroups('2026-12-14', [entry({ personIDs: ['gone'] })], people);
   assert.ok(gone.every(g => g.entries.length === 0));
 });
+
+test('message of the day: trimmed, 200 at most, written only when the box changed', () => {
+  assert.deepEqual(c.checkMOTD('  Hi \n'), { text: 'Hi' });
+  assert.deepEqual(c.checkMOTD('   '), { text: '' });
+  assert.equal(c.checkMOTD('a'.repeat(200)).text.length, 200);
+  assert.match(c.checkMOTD('a'.repeat(201)).error, /200/);
+  assert.equal(c.changedMOTD('Hi', 'Hi'), null);
+  assert.deepEqual(c.changedMOTD('Bye', 'Hi'), { text: 'Bye' });
+  assert.deepEqual(c.changedMOTD('', 'Hi'), { text: '' });
+  assert.equal(c.decodeMOTD({ text: 'Hi' }), 'Hi');
+  assert.equal(c.decodeMOTD({ text: 5 }), '');
+  assert.equal(c.decodeMOTD(undefined), '');
+});
