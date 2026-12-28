@@ -184,10 +184,18 @@ test('message of the day shows six lines at most, losing nothing', () => {
 
 test('a message box follows its date unless typed in', () => {
   assert.equal(c.changedMOTD('Monday', 'Monday'), null);
-  assert.deepEqual(c.moveBox('Monday', 'Monday', 'Tuesday'), { text: 'Tuesday', opened: 'Tuesday' });
-  assert.deepEqual(c.moveBox('Typed', 'Monday', 'Tuesday'), { text: 'Typed', opened: 'Tuesday' });
+  assert.deepEqual(c.moveBox('Monday', 'Monday', 'Tuesday'), { text: 'Tuesday', opened: 'Tuesday', unseen: false });
+  assert.deepEqual(c.moveBox('Typed', 'Monday', 'Tuesday'), { text: 'Typed', opened: 'Tuesday', unseen: true });
 });
 
 test('day messages are kept 31 days', () => {
   assert.deepEqual(c.expiredMessageDays(['2026-11-09', '2026-11-10', '2026-12-20'], '2026-12-11'), ['2026-11-09']);
+});
+
+test('an emptied box never deletes a message that was not seen', () => {
+  assert.deepEqual(c.moveBox('', 'Dentist', 'Trash day'), { text: 'Trash day', opened: 'Trash day', unseen: false });
+  const moved = c.moveBox('Note', '', 'Trash day');
+  assert.equal(c.changedBox('', moved.opened, moved.unseen), null);
+  assert.deepEqual(c.changedBox('', 'Trash day', false), { text: '' });
+  assert.deepEqual(c.changedBox('Note', 'Trash day', true), { text: 'Note' });
 });

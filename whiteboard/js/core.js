@@ -154,7 +154,13 @@ export function motdLines(text) {
 }
 
 /** A form's message box now belongs to a day holding `stored`: untouched it shows that, typed text stays. */
-export const moveBox = (text, opened, stored) => ({ text: text === opened ? stored : text, opened: stored });
+export function moveBox(text, opened, stored) {
+  const next = text === opened || !text.trim() ? stored : text;
+  // unseen: the stored message is not the one on screen, so an emptied box must not delete it.
+  return { text: next, opened: stored, unseen: next !== stored };
+}
+
+export const changedBox = (text, opened, unseen) => (unseen && !text.trim() ? null : changedMOTD(text, opened));
 
 /** Days whose message is as old as an expired entry. */
 export const expiredMessageDays = (days, today) => days.filter(day => today >= addDays(day, 32));

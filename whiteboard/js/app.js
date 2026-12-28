@@ -132,10 +132,20 @@ function openEntry(entry, copyOf, carried) {
   staying.box = motdBox(carried?.staying.text ?? staying.opened, 'Message that stays');
   const note = { opened: carried?.note.opened ?? dayMOTD(draft.start) };
   note.box = motdBox(carried?.note.text ?? note.opened, 'Message for this date');
+  note.unseen = carried?.note.unseen ?? false;
+  const noteHeading = el('h3', { className: 'daymessage' });
+  const nameNote = () => {
+    noteHeading.textContent = `Message for ${core.dayDate(draft.start)
+      .toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  };
+  nameNote();
   const moveNote = () => {
+    if (!core.isDayKey(draft.start)) return;
     const moved = core.moveBox(note.box.value, note.opened, dayMOTD(draft.start));
     note.box.value = moved.text;
     note.opened = moved.opened;
+    note.unseen = moved.unseen;
+    nameNote();
   };
   const error = el('p', { className: 'error', role: 'alert' });
 
@@ -166,7 +176,7 @@ function openEntry(entry, copyOf, carried) {
       ...(draft.cancelled ? { cancelled: true } : {}),
     };
     const newStaying = core.changedMOTD(staying.box.value, staying.opened);
-    const newNote = core.changedMOTD(note.box.value, note.opened);
+    const newNote = core.changedBox(note.box.value, note.opened, note.unseen);
     const problem = core.entryError(made) ?? newStaying?.error ?? newNote?.error;
     if (problem) { error.textContent = problem; error.scrollIntoView({ block: 'nearest' }); return; }
     store.save(made);
@@ -190,7 +200,7 @@ function openEntry(entry, copyOf, carried) {
       })),
       el('p', { className: 'hint' }, 'No one checked means everyone.')),
     el('div', { className: 'group' },
-      el('h3', { className: 'daymessage' }, 'Message for this date'),
+      noteHeading,
       note.box,
       el('h3', { className: 'staying' }, 'Message that stays'),
       staying.box,
@@ -202,7 +212,7 @@ function openEntry(entry, copyOf, carried) {
       }, { className: 'danger' }) : null,
       entry ? button('Duplicate', () => openEntry(null, draft, {
         staying: { text: staying.box.value, opened: staying.opened },
-        note: { text: note.box.value, opened: note.opened },
+        note: { text: note.box.value, opened: note.opened, unseen: note.unseen },
       }), { className: 'first' }) : null,
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
