@@ -51,6 +51,10 @@ textarea { width: 100%; resize: vertical; }
 .error:empty { display: none; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .actions .first { margin-right: auto; }
+/* In a short window the buttons stay at the bottom of the panel and the rest scrolls behind them. */
+dialog .actions:not(.spread) { position: sticky; bottom: -20px; margin: 6px 0 -20px; padding: 10px 0 20px; background: Canvas; }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.heading h3 { margin: 0; }
 .spread { justify-content: space-between; margin: 0 0 14px; }
 .danger { color: var(--danger); }
 .primary { background: var(--link); color: Canvas; font-weight: 600; }

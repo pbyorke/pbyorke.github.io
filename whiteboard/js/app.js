@@ -230,14 +230,15 @@ function openSettings() {
     // Show the day of a saved message, so it doesn't look lost.
     if (newNote?.text && day !== state.day) show(day);
   };
-  const section = (heading, className, ...content) => el('div', { className: 'group' },
-    el('h3', { className }, heading), ...content);
+  // Clear sits beside its heading, which keeps the panel short.
+  const section = (heading, className, clearing, ...content) => el('div', { className: 'group' },
+    el('div', { className: 'heading' }, el('h3', { className }, heading), clearing), ...content);
   const clear = (box, then) => button('Clear', () => { box.value = ''; then?.(); }, { className: 'danger' });
   const form = el('form', { onsubmit: save, noValidate: true },
     el('h2', {}, 'Settings'),
-    section('One day', 'daymessage',
-      el('label', { className: 'field' }, el('span', {}, 'Date'), date), note, clear(note, reveal)),
-    section('Stays until cleared', 'staying', staying, clear(staying)),
+    section('One day', 'daymessage', clear(note, reveal),
+      el('label', { className: 'field' }, el('span', {}, 'Date'), date), note),
+    section('Stays until cleared', 'staying', clear(staying), staying),
     el('p', { className: 'hint' }, 'Use | for a new line.'),
     button('People', () => openPeople(() => openPanel(form))),
     error,
