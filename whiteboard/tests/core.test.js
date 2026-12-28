@@ -29,13 +29,13 @@ test('order: all day, then start time, then oldest', () => {
   assert.deepEqual(c.boardGroups('2026-12-14', list, [])[0].entries.map(e => e.id), ['3', '4', '2', '1']);
 });
 
-test('ranges cover every day; expiry is seven days after the end', () => {
+test('ranges cover every day; an entry is kept 31 days after the end', () => {
   const e = entry({ start: '2026-12-10', end: '2026-12-12' });
   assert.equal(c.covers(e, '2026-12-11'), true);
   assert.equal(c.covers(e, '2026-12-13'), false);
-  assert.equal(c.isExpired(e, '2026-12-18'), false);
-  assert.equal(c.isExpired(e, '2026-12-19'), true);
-  assert.deepEqual(c.expireAt(e), new Date(2026, 11, 19));
+  assert.equal(c.isExpired(e, '2027-01-12'), false);
+  assert.equal(c.isExpired(e, '2027-01-13'), true);
+  assert.deepEqual(c.expireAt(e), new Date(2027, 0, 13));
 });
 
 test('removing a person deletes sole entries and untags shared ones', () => {

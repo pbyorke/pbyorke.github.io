@@ -90,8 +90,8 @@ export function boardGroups(day, entries, people) {
   return everyone.entries.length ? [everyone, ...perPerson] : perPerson;
 }
 
-/** The day an entry is deleted: seven days after its last day. */
-export const expireDay = entry => addDays(entry.end, 7);
+/** The day an entry is deleted: after it has been kept for 31 full days past its last day. */
+export const expireDay = entry => addDays(entry.end, 32);
 export const isExpired = (entry, today) => today >= expireDay(entry);
 export function expireAt(entry) {
   const date = dayDate(expireDay(entry));
