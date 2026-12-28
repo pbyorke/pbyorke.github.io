@@ -113,7 +113,7 @@ function dateField(label, value, onChange) {
 }
 
 /** Opens the form for an entry, a new one (null), or a new copy of the given draft. */
-function openEntry(entry, copyOf, carried) {
+function openEntry(entry, copyOf) {
   const draft = copyOf ? { ...copyOf, personIDs: [...copyOf.personIDs], cancelled: false } : {
     text: entry?.text ?? '',
     start: entry?.start ?? state.day,
@@ -127,31 +127,11 @@ function openEntry(entry, copyOf, carried) {
   const text = el('textarea', { rows: 2, value: draft.text, placeholder: "What's happening?", ariaLabel: "What's happening?" });
   text.oninput = () => { draft.text = text.value; };
   const when = el('div', { className: 'group' });
-  // Each box remembers what it was filled with, so only a changed one is written.
-  const staying = { opened: carried?.staying.opened ?? state.motd };
-  staying.box = motdBox(carried?.staying.text ?? staying.opened, 'Message that stays');
-  const note = { opened: carried?.note.opened ?? dayMOTD(draft.start) };
-  note.box = motdBox(carried?.note.text ?? note.opened, 'Message for this date');
-  note.unseen = carried?.note.unseen ?? false;
-  const noteHeading = el('h3', { className: 'daymessage' });
-  const nameNote = () => {
-    noteHeading.textContent = `Message for ${core.dayDate(draft.start)
-      .toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
-  };
-  nameNote();
-  const moveNote = () => {
-    if (!core.isDayKey(draft.start)) return;
-    const moved = core.moveBox(note.box.value, note.opened, dayMOTD(draft.start));
-    note.box.value = moved.text;
-    note.opened = moved.opened;
-    note.unseen = moved.unseen;
-    nameNote();
-  };
   const error = el('p', { className: 'error', role: 'alert' });
 
   // Only the date and time rows change shape, so only they are redrawn.
   const drawWhen = () => when.replaceChildren(...[
-    dateField('Date', draft.start, v => { draft.start = v; moveNote(); drawWhen(); }),
+    dateField('Date', draft.start, v => { draft.start = v; drawWhen(); }),
     check('Several days', draft.several, on => { draft.several = on; if (draft.end < draft.start) draft.end = draft.start; drawWhen(); }),
     draft.several && dateField('Until', draft.end < draft.start ? draft.start : draft.end, v => { draft.end = v; }),
     check('All day', draft.time === 'allDay', on => { draft.time = on ? 'allDay' : '09:00'; drawWhen(); }),
@@ -175,13 +155,9 @@ function openEntry(entry, copyOf, carried) {
       createdAt: entry?.createdAt ?? new Date(),
       ...(draft.cancelled ? { cancelled: true } : {}),
     };
-    const newStaying = core.changedMOTD(staying.box.value, staying.opened);
-    const newNote = core.changedBox(note.box.value, note.opened, note.unseen);
-    const problem = core.entryError(made) ?? newStaying?.error ?? newNote?.error;
+    const problem = core.entryError(made);
     if (problem) { error.textContent = problem; error.scrollIntoView({ block: 'nearest' }); return; }
     store.save(made);
-    if (newStaying) store.setMOTD(newStaying.text);
-    if (newNote) store.setDayMOTD(made.start, newNote.text);
     closePanel();
     // If it is not on the day being viewed, show its first day so you see it landed.
     if (!core.covers(made, state.day)) show(made.start);
@@ -199,68 +175,78 @@ function openEntry(entry, copyOf, carried) {
         if (on) draft.personIDs.push(person.id);
       })),
       el('p', { className: 'hint' }, 'No one checked means everyone.')),
-    el('div', { className: 'group' },
-      noteHeading,
-      note.box,
-      el('h3', { className: 'staying' }, 'Message that stays'),
-      staying.box,
-      el('p', { className: 'hint' }, 'Messages show at the top. Use | for a new line.')),
     error,
     el('div', { className: 'actions' },
       entry ? button('Delete', async () => {
         if (await confirmAction('Are you sure?', null, 'Delete entry')) { store.remove(entry.id); closePanel(); }
       }, { className: 'danger' }) : null,
-      entry ? button('Duplicate', () => openEntry(null, draft, {
-        staying: { text: staying.box.value, opened: staying.opened },
-        note: { text: note.box.value, opened: note.opened, unseen: note.unseen },
-      }), { className: 'first' }) : null,
+      entry ? button('Duplicate', () => openEntry(null, draft), { className: 'first' }) : null,
       button('Cancel', closePanel),
       el('button', { type: 'submit', className: 'primary' }, 'Save'))));
 }
 
 const motdBox = (value, label) => el('textarea', { rows: 2, value, placeholder: label, ariaLabel: label });
 
-/** Changes or clears the viewed day's message and the staying one, without needing an entry. */
-function openMOTD() {
-  const day = state.day;
-  const openedNote = dayMOTD(day);
+/** Both messages, with a date for the one-day one, and the way to the People panel. */
+function openSettings() {
+  const earliest = core.earliestMessageDay(today());
+  let day = state.day < earliest ? earliest : state.day;
+  // Each box remembers what it was filled with, so only a changed one is written.
+  let openedNote = dayMOTD(day);
+  let unseen = false;
   const openedStaying = state.motd;
   const note = motdBox(openedNote, 'Message for this date');
   const staying = motdBox(openedStaying, 'Message that stays');
+  const date = el('input', { type: 'date', value: day, min: earliest, required: true });
+  date.onchange = () => {
+    // Blank, half-typed and too-old dates are ignored.
+    if (!core.isDayKey(date.value) || date.value < earliest) return;
+    day = date.value;
+    const moved = core.moveBox(note.value, openedNote, dayMOTD(day));
+    note.value = moved.text;
+    openedNote = moved.opened;
+    unseen = moved.unseen;
+  };
+  date.onblur = () => { date.value = day; };
   const error = el('p', { className: 'error', role: 'alert' });
   const save = event => {
     event.preventDefault();
-    // Untouched boxes write nothing, so they can't overwrite a newer message.
-    const newNote = core.changedMOTD(note.value, openedNote);
+    const newNote = core.changedBox(note.value, openedNote, unseen);
     const newStaying = core.changedMOTD(staying.value, openedStaying);
     const problem = newNote?.error ?? newStaying?.error;
     if (problem) { error.textContent = problem; return; }
     if (newNote) store.setDayMOTD(day, newNote.text);
     if (newStaying) store.setMOTD(newStaying.text);
     closePanel();
+    // Show the day of a saved message, so it doesn't look lost.
+    if (newNote?.text && day !== state.day) show(day);
   };
-  const title = core.dayDate(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const section = (heading, className, box) => el('div', { className: 'group' },
-    el('h3', { className }, heading), box, button('Clear', () => { box.value = ''; }, { className: 'danger' }));
-  openPanel(el('form', { onsubmit: save },
-    el('h2', {}, 'Messages'),
-    section(`Only ${title}`, 'daymessage', note),
-    section('Stays until cleared', 'staying', staying),
+  const section = (heading, className, ...content) => el('div', { className: 'group' },
+    el('h3', { className }, heading), ...content);
+  const clear = box => button('Clear', () => { box.value = ''; }, { className: 'danger' });
+  const form = el('form', { onsubmit: save, noValidate: true },
+    el('h2', {}, 'Settings'),
+    section('One day', 'daymessage',
+      el('label', { className: 'field' }, el('span', {}, 'Date'), date), note, clear(note)),
+    section('Stays until cleared', 'staying', staying, clear(staying)),
     el('p', { className: 'hint' }, 'Use | for a new line.'),
+    button('People', () => openPeople(() => openPanel(form))),
     error,
     el('div', { className: 'actions' },
       button('Cancel', closePanel),
-      el('button', { type: 'submit', className: 'primary' }, 'Save'))));
+      el('button', { type: 'submit', className: 'primary' }, 'Save')));
+  openPanel(form);
 }
 
-function openPeople() {
+/** `back` puts Settings back as it was left. */
+function openPeople(back) {
   const list = el('div', { className: 'group' });
   const name = el('input', { placeholder: 'Add a name', ariaLabel: 'Add a name', autocomplete: 'off' });
   const error = el('p', { className: 'error', role: 'alert' });
 
   const drawList = () => list.replaceChildren(...core.sortedPeople(state.people).map(person =>
     el('div', { className: 'field' },
-      button(person.name, () => openUpcoming(person, openPeople), { className: 'link' }),
+      button(person.name, () => openUpcoming(person, () => openPeople(back)), { className: 'link' }),
       button('Remove', async () => {
         const count = core.planRemoval(person.id, state.entries).deleteEntryIDs.length;
         const message = count === 0 ? 'No entries will be deleted.'
@@ -285,7 +271,7 @@ function openPeople() {
     list,
     el('form', { onsubmit: add, className: 'field' }, name, el('button', { type: 'submit' }, 'Add')),
     error,
-    el('div', { className: 'actions' }, button('Done', closePanel)));
+    el('div', { className: 'actions' }, button('‹ Back', back)));
   drawList();
   refreshPanel = drawList;
 }
@@ -355,9 +341,9 @@ $('today').onclick = () => show(today());
 $('previous').onclick = () => show(core.addDays(state.day, -1));
 $('next').onclick = () => show(core.addDays(state.day, 1));
 $('add').onclick = () => openEntry(null);
-$('people').onclick = openPeople;
-$('motd').onclick = openMOTD;
-$('daymotd').onclick = openMOTD;
+$('settings').onclick = openSettings;
+$('motd').onclick = openSettings;
+$('daymotd').onclick = openSettings;
 // The close event arrives late, so the panel may already be open again.
 $('panel').addEventListener('close', () => {
   if ($('panel').open) return;
