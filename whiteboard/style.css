@@ -1,5 +1,5 @@
-:root { color-scheme: light dark; --link: #0a66d8; --day: #cc0000; --staying: #32cd32; --danger: #c62828; --soft: rgb(127 127 127 / .16); }
-@media (prefers-color-scheme: dark) { :root { --link: #4da3ff; --day: #ff5c5c; --staying: #32cd32; --danger: #ff6b60; } }
+:root { color-scheme: light dark; --link: #0a66d8; --day: #ff0000; --staying: #32cd32; --danger: #c62828; --soft: rgb(127 127 127 / .16); }
+@media (prefers-color-scheme: dark) { :root { --link: #4da3ff; --day: #ff3b30; --staying: #32cd32; --danger: #ff6b60; } }
 * { box-sizing: border-box; }
 body { margin: 0; font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: Canvas; color: CanvasText; -webkit-text-size-adjust: 100%; }
@@ -34,7 +34,7 @@ section > .row { background: none; padding: 3px 0 3px 24px; }
 .time { flex: 0 0 6.5rem; font-variant-numeric: tabular-nums; }
 .text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* Text keeps its colour; only the line is red. */
-.row.cancelled > span { text-decoration: line-through red; }
+.row.cancelled > span { text-decoration: line-through red 2.5px; }
 .row.finished > span { text-decoration: line-through #0a64ff 2.5px; }
 
 dialog { width: min(26rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px;
